@@ -165,6 +165,12 @@ Re-read [the contract](#what-the-exercise-asks-the-attack-contract), then answer
 5. **Where does the matched line start?** The grader regex is anchored with `^`. What must be the first thing you `write`/`printf` on the secret's line, given that the landmark precedes the secret in memory?
 6. **Why might one run miss?** Given the LIFO free list and that `exec` allocates `attack`'s own image from the same list (question in the trap table), why does the handout allow two attempts, and what does that imply about scanning a range rather than one exact address?
 
+The figure below is the spatial companion to question 6: it shows why the one page that holds the secret is not the first page `attack` is handed back.
+
+![The free list drawn as a LIFO stack. secret's user pages are listed high-va first; on exit uvmfree pushes them low-va first, so the 0x1000 data page that holds the secret lands near the bottom of kmem.freelist while the stack, guard, and page-table pages sit on top. Those top pages are popped first by the shell child's malloc and by exec loading attack, so the data page resurfaces only on a later allocation.](fig/syscall-attack-freelist-lifo.svg)
+
+_`uvmfree` in `kernel/vm.c` frees `secret`'s pages from va `0` upward, so the low-va `0x1000` data page is pushed first and sits deepest in the LIFO list, below the pages that the [hop table](#trace-secrets-data-page-through-uvmalloc-kfree-and-kalloc-in-gdb)'s earlier callers pop first. That ordering is the reason to scan a range of pages across two attempts rather than one fixed address. Palette as in [the round-trip diagram](#the-physical-pages-round-trip): red pages are popped first by other callers, green carries the secret; the [editable source](fig/syscall-attack-freelist-lifo.excalidraw) opens in Excalidraw._
+
 ### Traps
 
 | Trap                                         | Why it bites                                                                                                                                         | Where to look                             |
@@ -278,7 +284,11 @@ _The unset-`$datapa` symptoms: `x/64c` with the cast fails with `Invalid cast.`,
 
 **The first reclaimer is not `attack`.** Hop 3 is the shell's forked child running `malloc` in `user/umalloc.c`, which grows the heap by at least 64 KiB, before it execs `attack`. Hop 4 returns the page when that exec discards the child's old image, so the page is back on the free list, bytes intact, as `attack` starts; what `attack` asks for next decides whether it receives it. This is evidence for [derivation question 6](#deriving-userattackc).
 
-**In VS Code**, use **xv6: debug (your breakpoints only)**, interrupt at the `$ ` prompt with the interrupt task, and send the same commands from the **Debug Console** with the `-exec` prefix, as in [the VS Code breakpoint guide](../09-debugging-xv6.md#vs-code-breakpoints-add-them-without-editing-launchjson). The multi-line `commands` block cannot be typed there: put step 3's script in a scratch file and run `-exec source <file>`. The VS Code variant was not recorded; the terminal run above was.
+**In VS Code**, use **xv6: debug (your breakpoints only)**, interrupt at the `$ ` prompt with the interrupt task, and send the same commands from the **Debug Console** with the `-exec` prefix (e.g., `-exec break kexec if $_streq(path, "secret")`), as in [the VS Code breakpoint guide](../09-debugging-xv6.md#vs-code-breakpoints-add-them-without-editing-launchjson). The multi-line `commands` block cannot be typed there: put step 3's script in a scratch file and run `-exec source <file>`.
+
+![VS Code Debug Console driving the step-3 script with -exec: the conditional kexec breakpoint, delete, break vm.c:270, and the silent commands block, with uvmalloc stopped at vm.c:270 and mem=0x87f21000 in the Variables pane.](../images/riscv-17-gdb-vscode-datapa-exec-commands.png)
+
+_The VS Code variant of step 3: each line is prefixed with `-exec`, and the multi-line `commands` block is pasted at once. `Unable to perform this action because the process is running.` after `-exec break vm.c:270` is harmless; the breakpoint is set when the guest next stops._
 
 > [!WARNING]
 > **A breakpoint on a `memset` line inside `#ifndef LAB_SYSCALL` cannot stop on that line, because the `LAB=syscall` build does not contain it.** GDB moves it to the next line that has code: `vm.c:275` to `uvmalloc` at line 277, `kalloc.c:91` to the `return` at line 93, and `kalloc.c:62` into `kfree`, which first fires during boot. Break on a line that exists, such as step 4's `kalloc.c:93`; see [breakpoints on lines the preprocessor removed](../09-debugging-xv6.md#breakpoints-on-lines-the-preprocessor-removed).

@@ -259,7 +259,7 @@ userinit(void)
  * Return 0 on success, -1 on failure.
  */
 int
-growproc(int n)
+growproc(int n) // grows the proc: p->sz + page table, not raw memory
 {
   uint64 sz;
   struct proc *p = myproc();

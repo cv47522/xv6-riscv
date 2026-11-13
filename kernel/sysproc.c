@@ -47,7 +47,7 @@ sys_sbrk(void)
   argint(1, &t);
   addr = myproc()->sz;
 
-  if (t == SBRK_EAGER || n < 0) {
+  if (t == SBRK_EAGER || n < 0) { // t==1 eager (sbrk); ==2 lazy (sbrklazy)
     if (growproc(n) < 0) {
       return -1;
     }
