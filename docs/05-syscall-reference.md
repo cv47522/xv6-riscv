@@ -175,6 +175,9 @@ The raw call takes **two** arguments in this tree: the byte delta, and a mode fr
 > [!TIP]
 > `sbrk` returns the break _before_ the change, which is what makes `char *p = sbrk(n)` give you the start of the new region. A negative `n` always takes the eager path, so shrinking is immediate. `user/umalloc.c` is the only caller most programs go through, via `malloc()`.
 
+> [!NOTE]
+> **Linux turns this around.** Its system call is `brk`, which takes an absolute address and returns the **new** break; `sbrk` is only a C library wrapper, and `mmap` supplies separate regions. [RISC-V lesson 7](../../assembly-language/docs/riscv/07-memory-and-saved-state.md#memory-system-calls-linux-brk-versus-xv6-sbrk) compares the two calls side by side, and the OS notes [draw where a break lives](../../operating-system/Linux_Reference.md#decoding-a-brk--sbrk-call).
+
 ## Time and system
 
 | Call     | Declared as        | On success                     | On failure                                  | Implemented in                    |

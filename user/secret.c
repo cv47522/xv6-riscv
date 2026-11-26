@@ -15,9 +15,13 @@ main(int argc, char *argv[])
     exit(1);
   }
 
-  strcpy(data, "This may help.");
+  printf("data at %p\n", data);
+  strcpy(data, "This may help."); // data at 0x1010
 
-  strcpy(data + 16, argv[1]);
+  printf("data+16 at %p\n", data+16);
+  strcpy(data + 16, argv[1]); // secret starts from addr 0x1020
+
+  printf("data+16+sizeof(*argv[1]) at %p\n", data+16+sizeof(*argv[1]));
 
   exit(0);
 }

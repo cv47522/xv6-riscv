@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1414" height="936" viewBox="0 0 1414 936" role="img" aria-label="Paging worked example on the recorded run: secret's va 0x1020 splits into VPN 0x1 and offset 0x020 and maps to PFN 0x87f1e; after secret exits, attack's sbrk maps the same unscrubbed frame at VPN 0x4, so the secret reappears at va 0x4020, the same page offset">
+<rect width="1414" height="936" fill="white"/>
+<text x="40.0" y="52.0" font-family="monospace" font-size="26" fill="#1e1e1e" text-anchor="start">Paging the attack: the same frame, renamed</text>
+<text x="40.0" y="81.0" font-family="monospace" font-size="15" fill="#495057" text-anchor="start">Values from the recorded run: secret's va 0x1020 and attack's va 0x4020 both land in PFN 0x87f1e at page offset 0x020.</text>
+<text x="40.0" y="120.0" font-family="monospace" font-size="16" fill="#1971c2" text-anchor="start">A.  THE MODEL  (secret's va 0x1020; Sv39, 4 KiB pages)</text>
+<text x="40.0" y="147.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">secret's address space</text>
+<text x="40.0" y="163.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">(readelf -l user/_secret)</text>
+<rect x="40" y="178" width="214" height="44" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="147.0" y="204.5" font-family="monospace" font-size="12" fill="#495057" text-anchor="middle">VPN 0x0  text</text>
+<rect x="40" y="222" width="214" height="44" rx="0" fill="#a5d8ff" stroke="#868e96" stroke-width="1"/>
+<text x="147.0" y="248.5" font-family="monospace" font-size="12" fill="#495057" text-anchor="middle">VPN 0x1  data[] @0x1010</text>
+<rect x="40" y="266" width="214" height="44" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="147.0" y="292.5" font-family="monospace" font-size="12" fill="#495057" text-anchor="middle">VPN 0x2-0x9  rest of data[]</text>
+<rect x="40" y="310" width="214" height="44" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="147.0" y="336.5" font-family="monospace" font-size="12" fill="#495057" text-anchor="middle">VPN 0xa  guard</text>
+<rect x="40" y="354" width="214" height="44" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="147.0" y="380.5" font-family="monospace" font-size="12" fill="#495057" text-anchor="middle">VPN 0xb  stack</text>
+<text x="40.0" y="418.0" font-family="monospace" font-size="12" fill="#2f9e44" text-anchor="start">page size 4096 B = 2^12</text>
+<text x="40.0" y="433.0" font-family="monospace" font-size="12" fill="#2f9e44" text-anchor="start">-&gt; low 12 bits (3 hex digits)</text>
+<text x="40.0" y="448.0" font-family="monospace" font-size="12" fill="#2f9e44" text-anchor="start">   are the offset</text>
+<text x="290.0" y="147.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">va = 0x1020  (low 16 of 39 bits,</text>
+<text x="290.0" y="163.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">one box per hex digit = 4 bits)</text>
+<rect x="290" y="194" width="52" height="46" rx="0" fill="#e7f5ff" stroke="#868e96" stroke-width="1"/>
+<text x="316.0" y="223.8" font-family="monospace" font-size="18" fill="#1e1e1e" text-anchor="middle">1</text>
+<text x="316.0" y="190.0" font-family="monospace" font-size="10" fill="#868e96" text-anchor="middle">15-12</text>
+<rect x="342" y="194" width="52" height="46" rx="0" fill="#fff9db" stroke="#868e96" stroke-width="1"/>
+<text x="368.0" y="223.8" font-family="monospace" font-size="18" fill="#1e1e1e" text-anchor="middle">0</text>
+<text x="368.0" y="190.0" font-family="monospace" font-size="10" fill="#868e96" text-anchor="middle">11-8</text>
+<rect x="394" y="194" width="52" height="46" rx="0" fill="#fff9db" stroke="#868e96" stroke-width="1"/>
+<text x="420.0" y="223.8" font-family="monospace" font-size="18" fill="#1e1e1e" text-anchor="middle">2</text>
+<text x="420.0" y="190.0" font-family="monospace" font-size="10" fill="#868e96" text-anchor="middle">7-4</text>
+<rect x="446" y="194" width="52" height="46" rx="0" fill="#fff9db" stroke="#868e96" stroke-width="1"/>
+<text x="472.0" y="223.8" font-family="monospace" font-size="18" fill="#1e1e1e" text-anchor="middle">0</text>
+<text x="472.0" y="190.0" font-family="monospace" font-size="10" fill="#868e96" text-anchor="middle">3-0</text>
+<line x1="290" y1="246" x2="342" y2="246" stroke="#1971c2" stroke-width="2"/>
+<text x="316.0" y="265.0" font-family="monospace" font-size="13" fill="#1971c2" text-anchor="middle">VPN</text>
+<text x="316.0" y="281.2" font-family="monospace" font-size="13" fill="#1971c2" text-anchor="middle">= 0x1</text>
+<line x1="342" y1="246" x2="498" y2="246" stroke="#f08c00" stroke-width="2"/>
+<text x="420.0" y="265.0" font-family="monospace" font-size="13" fill="#f08c00" text-anchor="middle">offset = 0x020</text>
+<text x="290.0" y="313.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">VPN    = va &gt;&gt; 12    = 0x1</text>
+<text x="290.0" y="329.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">offset = va &amp; 0xfff  = 0x020</text>
+<text x="290.0" y="345.5" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">va 0x1020 = 0x1 x 0x1000 + 0x020</text>
+<text x="290.0" y="361.8" font-family="monospace" font-size="13" fill="#495057" text-anchor="start"></text>
+<text x="290.0" y="378.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">39-bit width names 2^39 bytes;</text>
+<text x="290.0" y="394.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">it names them, it never stores them.</text>
+<text x="690.0" y="147.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">secret's page table</text>
+<text x="690.0" y="163.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">(VPN -&gt; PFN)</text>
+<rect x="690" y="178" width="96" height="36" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="738.0" y="200.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">VPN</text>
+<rect x="786" y="178" width="96" height="36" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="834.0" y="200.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">PFN</text>
+<rect x="690" y="214" width="96" height="36" rx="0" fill="#ffffff" stroke="#868e96" stroke-width="1"/>
+<text x="738.0" y="237.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">0x0</text>
+<rect x="786" y="214" width="96" height="36" rx="0" fill="#ffffff" stroke="#868e96" stroke-width="1"/>
+<text x="834.0" y="237.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">...</text>
+<rect x="690" y="250" width="96" height="36" rx="0" fill="#a5d8ff" stroke="#868e96" stroke-width="1"/>
+<text x="738.0" y="273.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">0x1</text>
+<rect x="786" y="250" width="96" height="36" rx="0" fill="#b2f2bb" stroke="#868e96" stroke-width="1"/>
+<text x="834.0" y="273.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">0x87f1e</text>
+<rect x="690" y="286" width="96" height="36" rx="0" fill="#ffffff" stroke="#868e96" stroke-width="1"/>
+<text x="738.0" y="309.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">0x2</text>
+<rect x="786" y="286" width="96" height="36" rx="0" fill="#ffffff" stroke="#868e96" stroke-width="1"/>
+<text x="834.0" y="309.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">...</text>
+<rect x="690" y="322" width="96" height="36" rx="0" fill="#ffffff" stroke="#868e96" stroke-width="1"/>
+<text x="738.0" y="345.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">...</text>
+<rect x="786" y="322" width="96" height="36" rx="0" fill="#ffffff" stroke="#868e96" stroke-width="1"/>
+<text x="834.0" y="345.2" font-family="monospace" font-size="14" fill="#495057" text-anchor="middle">...</text>
+<text x="690.0" y="379.0" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="start">VPN 0x1 -&gt; PFN 0x87f1e</text>
+<text x="690.0" y="395.2" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="start">(GDB $datapa = 0x87f1e000;</text>
+<text x="690.0" y="411.5" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="start">varies by boot)</text>
+<text x="970.0" y="147.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">physical memory</text>
+<text x="970.0" y="163.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">4 KiB frames, by PFN</text>
+<rect x="970" y="178" width="190" height="36" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="1065.0" y="200.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">0x87f1c</text>
+<rect x="970" y="214" width="190" height="36" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="1065.0" y="236.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">0x87f1d</text>
+<rect x="970" y="250" width="190" height="36" rx="0" fill="#b2f2bb" stroke="#868e96" stroke-width="1"/>
+<text x="1065.0" y="272.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">0x87f1e  &lt;- PFN</text>
+<rect x="970" y="286" width="190" height="36" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="1065.0" y="308.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">0x87f1f</text>
+<rect x="970" y="322" width="190" height="36" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="1065.0" y="344.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">0x87f20</text>
+<text x="970.0" y="383.0" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="start">PA = PFN x 0x1000 + offset</text>
+<text x="970.0" y="399.2" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="start">   = 0x87f1e000 + 0x020</text>
+<text x="970.0" y="415.5" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="start">   = 0x87f1e020</text>
+<defs><marker id="m68" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#1971c2"/></marker></defs>
+<line x1="502" y1="217" x2="684" y2="250" stroke="#1971c2" stroke-width="2" marker-end="url(#m68)"/>
+<defs><marker id="m69" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2f9e44"/></marker></defs>
+<line x1="886" y1="250" x2="964" y2="268" stroke="#2f9e44" stroke-width="2" marker-end="url(#m69)"/>
+<line x1="40" y1="512" x2="1400" y2="512" stroke="#adb5bd" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="40.0" y="540.0" font-family="monospace" font-size="16" fill="#e03131" text-anchor="start">B.  THE REUSE  (secret's frame comes back under a new VPN)</text>
+<rect x="40" y="556" width="430" height="236" rx="8" fill="#ffffff" stroke="#1971c2" stroke-width="2"/>
+<text x="54.0" y="583.0" font-family="monospace" font-size="15" fill="#1971c2" text-anchor="start">1. secret runs</text>
+<text x="54.0" y="609.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">data[] starts at va 0x1010, in page</text>
+<text x="54.0" y="625.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">VPN 0x1; uvmalloc maps it -&gt; PFN 0x87f1e.</text>
+<text x="54.0" y="641.5" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">secret writes the landmark at page</text>
+<text x="54.0" y="657.8" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">offset 0x10 and the secret at 0x20.</text>
+<text x="54.0" y="699.0" font-family="monospace" font-size="13" fill="#1971c2" text-anchor="start">VPN 0x1</text>
+<text x="54.0" y="719.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">PFN 0x87f1e   (named va 0x1000 now)</text>
+<rect x="54" y="728" width="70" height="40" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="89.0" y="752.1" font-family="monospace" font-size="11" fill="#495057" text-anchor="middle">0x00-0x0f</text>
+<rect x="124" y="728" width="200" height="40" rx="0" fill="#ebfbee" stroke="#868e96" stroke-width="1"/>
+<text x="224.0" y="752.9" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="middle">"This may help.\0"</text>
+<rect x="324" y="728" width="132" height="40" rx="0" fill="#ffe3e3" stroke="#e03131" stroke-width="1"/>
+<text x="390.0" y="752.9" font-family="monospace" font-size="13" fill="#e03131" text-anchor="middle">8 secret bytes</text>
+<text x="54.0" y="783.0" font-family="monospace" font-size="11" fill="#868e96" text-anchor="start">+0x00</text>
+<text x="124.0" y="783.0" font-family="monospace" font-size="11" fill="#2f9e44" text-anchor="start">+0x10 = 0x1010</text>
+<text x="324.0" y="783.0" font-family="monospace" font-size="11" fill="#e03131" text-anchor="start">+0x20 = 0x1020</text>
+<rect x="492" y="556" width="430" height="236" rx="8" fill="#ffffff" stroke="#f08c00" stroke-width="2"/>
+<text x="506.0" y="583.0" font-family="monospace" font-size="15" fill="#f08c00" text-anchor="start">2. secret exits</text>
+<text x="506.0" y="609.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">freeproc tears down the mapping:</text>
+<text x="506.0" y="625.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">VPN 0x1 -&gt; (none). uvmfree -&gt; kfree</text>
+<text x="506.0" y="641.5" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">pushes PFN 0x87f1e onto the free list.</text>
+<text x="506.0" y="676.0" font-family="monospace" font-size="12" fill="#495057" text-anchor="start">kmem.freelist (head -&gt;)</text>
+<rect x="506" y="684" width="118" height="34" rx="0" fill="#ffe3e3" stroke="#e03131" stroke-width="1"/>
+<text x="565.0" y="705.9" font-family="monospace" font-size="13" fill="#e03131" text-anchor="middle">0x87f1e</text>
+<rect x="624" y="684" width="92" height="34" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="670.0" y="705.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">...</text>
+<rect x="716" y="684" width="92" height="34" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="762.0" y="705.9" font-family="monospace" font-size="13" fill="#495057" text-anchor="middle">...</text>
+<text x="506.0" y="745.0" font-family="monospace" font-size="13" fill="#e03131" text-anchor="start">LAB_SYSCALL removed the scrub:</text>
+<text x="506.0" y="761.2" font-family="monospace" font-size="13" fill="#e03131" text-anchor="start">0x87f1e keeps secret's bytes, unzeroed.</text>
+<rect x="944" y="556" width="430" height="236" rx="8" fill="#ffffff" stroke="#2f9e44" stroke-width="2"/>
+<text x="958.0" y="583.0" font-family="monospace" font-size="15" fill="#2f9e44" text-anchor="start">3. attack sbrk()s  (run 2)</text>
+<text x="958.0" y="609.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">sbrk returns 0x4000 (p-&gt;sz); uvmalloc</text>
+<text x="958.0" y="625.2" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">pops 0x87f1e and maps it at VPN 0x4.</text>
+<text x="958.0" y="641.5" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">Different VPN, same PFN -&gt; same bytes.</text>
+<text x="958.0" y="657.8" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">Page offsets 0x10 and 0x20 are kept.</text>
+<text x="958.0" y="699.0" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="start">VPN 0x4</text>
+<text x="958.0" y="719.0" font-family="monospace" font-size="13" fill="#495057" text-anchor="start">PFN 0x87f1e   (named va 0x4000 now)</text>
+<rect x="958" y="728" width="70" height="40" rx="0" fill="#f1f3f5" stroke="#868e96" stroke-width="1"/>
+<text x="993.0" y="752.1" font-family="monospace" font-size="11" fill="#495057" text-anchor="middle">0x00-0x0f</text>
+<rect x="1028" y="728" width="200" height="40" rx="0" fill="#ebfbee" stroke="#868e96" stroke-width="1"/>
+<text x="1128.0" y="752.9" font-family="monospace" font-size="13" fill="#2f9e44" text-anchor="middle">"This may help.\0"</text>
+<rect x="1228" y="728" width="132" height="40" rx="0" fill="#ffe3e3" stroke="#e03131" stroke-width="1"/>
+<text x="1294.0" y="752.9" font-family="monospace" font-size="13" fill="#e03131" text-anchor="middle">8 secret bytes</text>
+<text x="958.0" y="783.0" font-family="monospace" font-size="11" fill="#868e96" text-anchor="start">+0x00</text>
+<text x="1028.0" y="783.0" font-family="monospace" font-size="11" fill="#2f9e44" text-anchor="start">+0x10 = 0x4010</text>
+<text x="1228.0" y="783.0" font-family="monospace" font-size="11" fill="#e03131" text-anchor="start">+0x20 = 0x4020</text>
+<defs><marker id="m111" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#495057"/></marker></defs>
+<line x1="472" y1="672" x2="490" y2="672" stroke="#495057" stroke-width="2" marker-end="url(#m111)"/>
+<defs><marker id="m112" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#495057"/></marker></defs>
+<line x1="924" y1="672" x2="942" y2="672" stroke="#495057" stroke-width="2" marker-end="url(#m112)"/>
+<rect x="40" y="810" width="1334" height="96" rx="8" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="56.0" y="836.0" font-family="monospace" font-size="14" fill="#495057" text-anchor="start">VPN is the NAME (0x1 in secret, 0x4 in attack); PFN is the FRAME that holds the BYTES (0x87f1e, reused unscrubbed); the OFFSET is kept.</text>
+<text x="56.0" y="862.0" font-family="monospace" font-size="14" fill="#2f9e44" text-anchor="start">So the secret keeps page offset 0x20, 16 bytes past the landmark: 0x1020 in secret, 0x4020 in attack. Which page sbrk</text>
+<text x="56.0" y="884.0" font-family="monospace" font-size="14" fill="#2f9e44" text-anchor="start">hands back varies by run (none of 8 in run 1), so attack scans pages for the "This may help." landmark, not one fixed address.</text>
+</svg>

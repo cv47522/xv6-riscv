@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="504" viewBox="0 0 1180 504" role="img" aria-label="The free list as a LIFO stack: the 0x1000 data page is pushed first and sinks to the bottom, so attack reaches it only after higher pages are popped">
-<rect width="1180" height="504" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="601" viewBox="0 0 1180 601" role="img" aria-label="The free list as a LIFO stack: the trapframe and text page are pushed first, then the 0x1000 data page, which sits near the bottom under the stack, guard, data, and page-table pages">
+<rect width="1180" height="601" fill="white"/>
 <text x="30" y="40.0" font-family="monospace" font-size="20" fill="#243047">The free list is a LIFO stack: why the data page is not the first page attack gets</text>
-<text x="30" y="69.0" font-family="monospace" font-size="15" fill="#243047">secret exits -&gt; pages pushed low-va first -&gt; the 0x1000 data page sinks to the bottom</text>
+<text x="30" y="69.0" font-family="monospace" font-size="15" fill="#243047">secret exits -&gt; pages pushed low-va first -&gt; the 0x1000 data page sinks near the bottom</text>
 <text x="30" y="108.0" font-family="monospace" font-size="16" fill="#243047">secret's user pages</text>
 <text x="30" y="125.0" font-family="monospace" font-size="13" fill="#243047">(high va on top)</text>
 <rect x="30" y="140" width="250" height="40" fill="#fffff0" stroke="#243047"/>
@@ -18,7 +18,7 @@
 <text x="30" y="381.2" font-family="monospace" font-size="13" fill="#243047">"This may help.\0" and the</text>
 <text x="30" y="397.5" font-family="monospace" font-size="13" fill="#243047">8-byte secret both sit in</text>
 <text x="30" y="413.8" font-family="monospace" font-size="13" fill="#243047">the single 0x1000 page.</text>
-<text x="306" y="161.0" font-family="monospace" font-size="13" fill="#243047">kexit -&gt; freeproc</text>
+<text x="306" y="161.0" font-family="monospace" font-size="13" fill="#243047">kwait -&gt; freeproc</text>
 <text x="306" y="177.2" font-family="monospace" font-size="13" fill="#243047">-&gt; uvmfree frees</text>
 <text x="306" y="193.5" font-family="monospace" font-size="13" fill="#243047">va 0 upward and</text>
 <text x="306" y="209.8" font-family="monospace" font-size="13" fill="#243047">pushes each page</text>
@@ -30,7 +30,7 @@
 <text x="306" y="307.2" font-family="monospace" font-size="13" fill="#243047">last, so they</text>
 <text x="306" y="323.5" font-family="monospace" font-size="13" fill="#243047">land on top.</text>
 <defs><marker id="ah17" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#243047"/></marker></defs>
-<line x1="318" y1="420" x2="432" y2="420" stroke="#243047" stroke-width="2" marker-end="url(#ah17)"/>
+<line x1="318" y1="350" x2="432" y2="350" stroke="#243047" stroke-width="2" marker-end="url(#ah17)"/>
 <text x="466" y="108.0" font-family="monospace" font-size="16" fill="#243047">kmem.freelist (LIFO)</text>
 <text x="466" y="125.0" font-family="monospace" font-size="13" fill="#243047">top = next kalloc()</text>
 <rect x="466" y="140" width="300" height="40" fill="#fff0f0" stroke="#243047"/>
@@ -44,14 +44,19 @@
 <rect x="466" y="300" width="300" height="40" fill="#f0fff0" stroke="#243047"/>
 <text x="474" y="324.0" font-family="monospace" font-size="13" fill="#243047">0x1000 DATA (secret intact)</text>
 <rect x="466" y="340" width="300" height="40" fill="#ffffff" stroke="#243047"/>
-<text x="474" y="364.0" font-family="monospace" font-size="13" fill="#243047">...pages freed earlier...</text>
-<text x="778" y="159.0" font-family="monospace" font-size="13" fill="#243047">popped FIRST by the</text>
-<text x="778" y="175.2" font-family="monospace" font-size="13" fill="#243047">sh child's malloc and</text>
-<text x="778" y="191.5" font-family="monospace" font-size="13" fill="#243047">by kexec("attack"),</text>
-<text x="778" y="207.8" font-family="monospace" font-size="13" fill="#243047">before attack's own</text>
-<text x="778" y="224.0" font-family="monospace" font-size="13" fill="#243047">sbrk runs</text>
+<text x="474" y="364.0" font-family="monospace" font-size="13" fill="#243047">0x0000 text</text>
+<rect x="466" y="380" width="300" height="40" fill="#ffffff" stroke="#243047"/>
+<text x="474" y="404.0" font-family="monospace" font-size="13" fill="#243047">trapframe (freed first)</text>
+<rect x="466" y="420" width="300" height="40" fill="#ffffff" stroke="#243047"/>
+<text x="474" y="444.0" font-family="monospace" font-size="13" fill="#243047">...pages freed earlier...</text>
+<text x="778" y="159.0" font-family="monospace" font-size="13" fill="#243047">popped first by the</text>
+<text x="778" y="175.2" font-family="monospace" font-size="13" fill="#243047">sh child's malloc,</text>
+<text x="778" y="191.5" font-family="monospace" font-size="13" fill="#243047">whose 64 KiB heap</text>
+<text x="778" y="207.8" font-family="monospace" font-size="13" fill="#243047">also reaches the</text>
+<text x="778" y="224.0" font-family="monospace" font-size="13" fill="#243047">data page (hop 3)</text>
 <defs><marker id="ah33" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#243047"/></marker></defs>
 <line x1="774" y1="160" x2="774" y2="292" stroke="#243047" stroke-width="2" marker-end="url(#ah33)"/>
-<text x="30" y="458.0" font-family="monospace" font-size="14" fill="#243047">Low-va pages are pushed first, so the 0x1000 data page sits deepest. It resurfaces only after the</text>
-<text x="30" y="475.5" font-family="monospace" font-size="14" fill="#243047">pages above it are consumed -- which is why the FIRST attack run can miss and the SECOND can win.</text>
+<text x="30" y="538.0" font-family="monospace" font-size="14" fill="#243047">Low-va pages are pushed first, so the 0x1000 data page sits near the bottom, under the stack, guard,</text>
+<text x="30" y="555.5" font-family="monospace" font-size="14" fill="#243047">data, and page-table pages. The sh child's malloc still reaches it (hop 3) and kexec("attack") frees it</text>
+<text x="30" y="573.0" font-family="monospace" font-size="14" fill="#243047">again (hop 4), so where it sits when attack runs depends on the child's old image: scan a range.</text>
 </svg>

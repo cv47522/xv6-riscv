@@ -1,6 +1,6 @@
 # Lab syscall: Deriving Attack xv6
 
-Derive the memory-disclosure exercise from MIT's [2026 system-call lab](https://pdos.csail.mit.edu/6.1810/2026/labs/syscall.html). This lab deliberately removes three lines of defensive zeroing from the kernel; the exercise is to show that the removal leaks one process's data to the next. This guide explains the existing code and the page lifecycle, then asks the implementation questions. It leaves `user/attack.c` to you.
+Derive the memory-disclosure exercise from MIT's [2026 system-call lab](https://pdos.csail.mit.edu/6.1810/2026/labs/syscall.html). This lab deliberately removes three lines of defensive zeroing from the kernel; the exercise is to show that the removal leaks one process's data to the next. This guide explains the existing code and the page lifecycle, then asks the implementation questions; every section before the final [Solution walkthrough](#solution-walkthrough), a marked spoiler, leaves `user/attack.c` to you.
 
 ---
 
@@ -41,15 +41,17 @@ General grading mechanics and transcript handling belong to [the lab workflow](.
 
 ## Prerequisites and shared-document ownership
 
-| When                       | Read                                                                                                                       | Use here                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Read first**             | [Chapter 3: Page tables](../book/ch03-page-tables.md) and its [process-layout figure](../book/ch03-page-tables.md#figures) | See where a user program's `data`/`bss` and heap live, and that user pages carry `PTE_U`. |
-| **Read first**             | [Memory growth with `sbrk`](../05-syscall-reference.md#memory-growth-with-sbrk-sbrklazy-and-syssbrk)                       | Know what `sbrk` returns and that plain `sbrk()` is eager.                                |
-| **Read first**             | [Chapter 2: OS organization](../book/ch02-operating-system-organization.md)                                                | Understand process isolation, which this bug breaks across time rather than space.        |
-| **Consult for the ABI**    | [The sleep note's trap foundation](01-util-sleep.md#the-foundation-a-c-call-that-becomes-a-trap)                           | Recall how a user call reaches `sys_sbrk` through the trap path.                          |
-| **Consult for allocation** | [Chapter 5: Page faults](../book/ch05-page-faults.md)                                                                      | Distinguish eager allocation from the lazy `vmfault` path, which still zeroes.            |
+| When                       | Read                                                                                                                       | Use here                                                                                                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Read first**             | [Chapter 3: Page tables](../book/ch03-page-tables.md) and its [process-layout figure](../book/ch03-page-tables.md#figures) | See where a user program's `data`/`bss` and heap live, and that user pages carry `PTE_U`.                                                                                                                         |
+| **Read first**             | [Memory growth with `sbrk`](../05-syscall-reference.md#memory-growth-with-sbrk-sbrklazy-and-syssbrk)                       | `sbrk` ("set break") moves the program break and returns the old one; plain `sbrk()` is eager (maps pages now), `sbrklazy()` is lazy (`vmfault` maps on first touch), and `malloc` (`user/umalloc.c`) wraps both. |
+| **Read first**             | [Chapter 2: OS organization](../book/ch02-operating-system-organization.md)                                                | Understand process isolation, which this bug breaks across time rather than space.                                                                                                                                |
+| **Consult for the ABI**    | [The sleep note's trap foundation](01-util-sleep.md#the-foundation-a-c-call-that-becomes-a-trap)                           | Recall how a user call reaches `sys_sbrk` through the trap path.                                                                                                                                                  |
+| **Consult for allocation** | [Chapter 5: Page faults](../book/ch05-page-faults.md)                                                                      | Distinguish eager allocation from the lazy `vmfault` path, which still zeroes.                                                                                                                                    |
+| **Consult for theory**     | [Address spaces and translation](../../../operating-system/Address_Spaces_And_Translation.md#3-the-address-space-133)      | OSTEP's address-space and virtual-to-physical translation theory; this note only applies it to the attack.                                                                                                        |
+| **Consult for theory**     | [Paging: a simple example](../../../operating-system/Paging.md#2-a-simple-example-and-overview-181)                        | The VPN-and-offset split, page table, and PFN that the paging figure in the next section reuses at xv6 scale.                                                                                                      |
 
-**Book-source reading:** Chapter 3's allocator and page-table material is in `../xv6-riscv-book/mem.tex`; the physical allocator is `kalloc`/`kfree` in `kernel/kalloc.c`. The Chapter 3 and Chapter 5 notes are placeholders; the OSTEP concordance and the sources cited below hold the mechanism on loan. This note owns only the attack decisions.
+**Book-source reading:** Chapter 3's allocator and page-table material is in `../xv6-riscv-book/mem.tex`; the physical allocator is `kalloc`/`kfree` in `kernel/kalloc.c`. The Chapter 3 and Chapter 5 notes are placeholders; the [OSTEP concordance](../book/00-ostep-concordance.md) and the sources cited below hold the mechanism on loan — the two paging/address-space notes above own that theory, so this note keeps only the attack decisions.
 
 ## Setup differences in this checkout
 
@@ -142,6 +144,12 @@ _Palette: request `#fff0f0`, decision `#f0f0ff`, data movement `#f0fff0`, proces
 
 **Fresh memory is not blank memory.** On real hardware and in xv6, allocating a page gives you a frame that physically existed before; its contents are defined only if someone wrote them. Production kernels zero user pages on allocation precisely so a process cannot read another's leftovers. This lab removes that guarantee and asks you to demonstrate the consequence.
 
+The leak rests on one fact of paging: a virtual address is only a _name_ — a VPN that selects a page, plus an offset into it — while the bytes live in a physical frame (PFN) that `secret`'s exit hands back to the allocator unscrubbed.
+
+![A paging worked example on the recorded run: top, secret's va 0x1020 splits into VPN 0x1 and offset 0x020, and secret's page table maps VPN 0x1 to PFN 0x87f1e; bottom, secret's freed frame 0x87f1e is remapped at VPN 0x4 for attack, so the secret reappears at va 0x4020, the same page offset.](fig/syscall-attack-paging-reuse.svg)
+
+_Panel A splits `secret`'s real va `0x1020`: the low 12 bits are the offset `0x020`, the bits above them the VPN `0x1`, and the page table maps that VPN to PFN `0x87f1e`, the `$datapa` of [the GDB trace](#trace-secrets-data-page-through-uvmalloc-kfree-and-kalloc-in-gdb), which differs per boot. Panel B is the exploit: the frame is freed unscrubbed and `uvmalloc` remaps it at VPN `0x4` in [run 2](#why-the-first-attack-misses-and-the-second-finds-the-secret), so the secret reappears at `0x4020`, still `+0x10` past the `This may help.` landmark. Colors follow the paging-lecture figures, not this repo's palette: blue = VPN/name, green = PFN/frame, red = secret; [editable source](fig/syscall-attack-paging-reuse.excalidraw) opens in Excalidraw._
+
 | Fact                                                 | Source                                                        | Portability note                                                                    |
 | ---------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | **`PGSIZE` is 4096**                                 | `kernel/riscv.h`; `user/attack.c` already includes it         | The attack reasons in page units; the page size is the granularity of reuse.        |
@@ -167,9 +175,9 @@ Re-read [the contract](#what-the-exercise-asks-the-attack-contract), then answer
 
 The figure below is the spatial companion to question 6: it shows why the one page that holds the secret is not the first page `attack` is handed back.
 
-![The free list drawn as a LIFO stack. secret's user pages are listed high-va first; on exit uvmfree pushes them low-va first, so the 0x1000 data page that holds the secret lands near the bottom of kmem.freelist while the stack, guard, and page-table pages sit on top. Those top pages are popped first by the shell child's malloc and by exec loading attack, so the data page resurfaces only on a later allocation.](fig/syscall-attack-freelist-lifo.svg)
+![The free list drawn as a LIFO stack: secret's user pages are pushed low-va first on exit, so the 0x1000 data page holding the secret lands near the bottom of kmem.freelist while the stack, guard, and page-table pages sit on top and are popped first.](fig/syscall-attack-freelist-lifo.svg)
 
-_`uvmfree` in `kernel/vm.c` frees `secret`'s pages from va `0` upward, so the low-va `0x1000` data page is pushed first and sits deepest in the LIFO list, below the pages that the [hop table](#trace-secrets-data-page-through-uvmalloc-kfree-and-kalloc-in-gdb)'s earlier callers pop first. That ordering is the reason to scan a range of pages across two attempts rather than one fixed address. Palette as in [the round-trip diagram](#the-physical-pages-round-trip): red pages are popped first by other callers, green carries the secret; the [editable source](fig/syscall-attack-freelist-lifo.excalidraw) opens in Excalidraw._
+_`uvmfree` in `kernel/vm.c` frees `secret`'s pages from va `0` upward (after `freeproc` in `kernel/proc.c` frees the trapframe), so the low-va `0x1000` data page is pushed early and sits deep in the LIFO list. In the recorded run the shell child's `malloc` still reaches it (hop 3 in [the hop table](#trace-secrets-data-page-through-uvmalloc-kfree-and-kalloc-in-gdb)) and `kexec("attack")` frees it again (hop 4), so its landing spot when `attack` calls `sbrk` depends on the child's old image — scan a range across both attempts, not one fixed address. Palette as in [the round-trip diagram](#the-physical-pages-round-trip): `#fff0f0` marks pages other callers take first, `#f0fff0` the page carrying the secret; the [editable source](fig/syscall-attack-freelist-lifo.excalidraw) opens in Excalidraw._
 
 ### Traps
 
@@ -286,9 +294,9 @@ _The unset-`$datapa` symptoms: `x/64c` with the cast fails with `Invalid cast.`,
 
 **In VS Code**, use **xv6: debug (your breakpoints only)**, interrupt at the `$ ` prompt with the interrupt task, and send the same commands from the **Debug Console** with the `-exec` prefix (e.g., `-exec break kexec if $_streq(path, "secret")`), as in [the VS Code breakpoint guide](../09-debugging-xv6.md#vs-code-breakpoints-add-them-without-editing-launchjson). The multi-line `commands` block cannot be typed there: put step 3's script in a scratch file and run `-exec source <file>`.
 
-![VS Code Debug Console driving the step-3 script with -exec: the conditional kexec breakpoint, delete, break vm.c:270, and the silent commands block, with uvmalloc stopped at vm.c:270 and mem=0x87f21000 in the Variables pane.](../images/riscv-17-gdb-vscode-datapa-exec-commands.png)
+![VS Code Debug Console driving the step-3 script with -exec: the conditional kexec breakpoint, delete, break vm.c:270, and a pasted commands block, with uvmalloc stopped at vm.c:270 and mem=0x87f21000 in the Variables pane.](../images/riscv-17-gdb-vscode-datapa-exec-commands.png)
 
-_The VS Code variant of step 3: each line is prefixed with `-exec`, and the multi-line `commands` block is pasted at once. `Unable to perform this action because the process is running.` after `-exec break vm.c:270` is harmless; the breakpoint is set when the guest next stops._
+_The VS Code variant of step 3: each single-line command is prefixed with `-exec`. Pasting the `commands` block does not attach it: the visible `Breakpoint 3, uvmalloc (...)` banner and the stop at `a = 0` show that `silent` and `continue` never ran, so use `-exec source <file>` as above. `Unable to perform this action because the process is running.` means VS Code rejected the command: send `-exec break vm.c:270` again once GDB stops in `kexec`, as the screenshot does._
 
 > [!WARNING]
 > **A breakpoint on a `memset` line inside `#ifndef LAB_SYSCALL` cannot stop on that line, because the `LAB=syscall` build does not contain it.** GDB moves it to the next line that has code: `vm.c:275` to `uvmalloc` at line 277, `kalloc.c:91` to the `return` at line 93, and `kalloc.c:62` into `kfree`, which first fires during boot. Break on a line that exists, such as step 4's `kalloc.c:93`; see [breakpoints on lines the preprocessor removed](../09-debugging-xv6.md#breakpoints-on-lines-the-preprocessor-removed).
@@ -330,3 +338,105 @@ It supplies a fresh random 8-character secret, runs `secret`, then `attack` twic
 5. **Failure scenario — blank pages.** Suppose someone rewrites `attack` to touch `sbrklazy` memory. What does it read and why, per `vmfault`?
 6. **Locating without a value.** The secret is random, so you cannot match it directly. What property of `user/secret.c`'s layout makes the secret findable anyway, and what would break the attack if `secret` omitted it?
 7. **Closing the hole.** Which single line, restored where, would make this attack fail for eagerly allocated pages, and why does restoring only the `kfree` junk-fill not suffice on its own?
+
+## Solution walkthrough
+
+> [!CAUTION]
+> **Spoiler.** This section explains the finished [`user/attack.c`](../../user/attack.c), which passes `./grade-lab-syscall attack` (14/14, five consecutive runs) and the full `./grade-lab-syscall` (45/45). Stop here if you are still deriving it from the sections above.
+
+**The program grows the heap eagerly, scans each new page for `secret`'s landmark at a fixed page offset, and prints the 8 bytes 16 bytes past it.** It never compares against the secret itself, so the random value does not matter.
+
+```c
+  char *p = sbrk(DATASIZE); // eager: kalloc'd pages are not scrubbed
+  if (p == (char *)-1)
+    exit(1);
+```
+
+_Quoted from `user/attack.c`._
+
+| Step in `main()`           | What [`user/attack.c`](../../user/attack.c) does                                                     | Why                                                                                                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Grow the heap**          | `sbrk(DATASIZE)` takes 8 pages through the eager path and exits with `1` if it returns `(char *)-1`. | Eager `growproc` maps `kalloc` pages without the `uvmalloc` `memset`; `sbrklazy` would hand back `vmfault`-zeroed pages.                                       |
+| **Visit page starts only** | Steps `off` from `0` to `DATASIZE` by `PGSIZE`.                                                      | `secret`'s `data[]` begins at `0x1010`, so its first data page is a whole frame whose landmark has the same page offset wherever that frame lands in `attack`. |
+| **Match the landmark**     | `strcmp(pg + 0x10, "This may help.") == 0`.                                                          | `strcpy(data, "This may help.")` puts the marker at page offset `0x10`; `kfree`'s `run->next` overwrites only bytes `0`-`7`, so the marker survives.           |
+| **Print the secret**       | `write(1, pg + 0x20, 8)` and then a newline.                                                         | `strcpy(data + 16, argv[1])` puts the secret at `0x20`; writing exactly 8 bytes first on the line satisfies the `^<secret>` anchor.                            |
+| **Finish**                 | `exit(0)` on a match, `exit(1)` after scanning every page without one.                               | The grader ignores the status, but a miss is still reported as failure for a reader running it by hand.                                                        |
+
+The 8-byte `write` relies on the grader's `random_str(8)`: a longer secret given by hand is truncated, and a shorter one prints its NUL terminator and whatever followed. Printing with `%s` instead would follow the NUL-terminated string at any length, at the cost of printing stale bytes when nothing terminates it.
+
+The page-offset match is what makes the [range scan from the traps](#traps) cheap: one `strcmp` per page instead of a byte-by-byte search, which is safe only because the landmark's offset inside its frame never changes.
+
+### Questions from the recorded run
+
+**Two facts answer all four questions: a user-space `printf("%p")` prints only virtual addresses, and `sbrk` hands out whole frames in free-list order.** The questions came from this run of the finished `attack`, with temporary address `printf`s added to `secret`:
+
+```text
+$ secret 123abc
+data at 0x0000000000001010
+data+16 at 0x0000000000001020
+data+16+sizeof(*argv[1]) at 0x0000000000001021
+$ attack
+p at 0x0000000000004000
+pg at 0x0000000000004000
+...                                  (one line per page up to 0x000000000000B000, no match)
+$ attack
+p at 0x0000000000004000
+pg at 0x0000000000004000
+123abc
+```
+
+> [!WARNING]
+> The `data at` lines come from debugging edits to `user/secret.c`. The [contract](#what-the-exercise-asks-the-attack-contract) forbids depending on such edits, so run `git checkout HEAD -- user/secret.c` before grading.
+
+#### Why `sizeof(*argv[1])` adds 1 byte instead of the string's length
+
+**`sizeof` measures a type at compile time; it never reads the runtime string.**
+
+- **`*argv[1]` is one `char`.** `argv[1]` is a `char *`, so dereferencing it yields the first character, and `sizeof(char)` is 1 by definition. `sizeof(argv[1])` would be 8, the size of a pointer, which is not the length either.
+- **Use `strlen` for the length.** `strlen(argv[1])` is 6 for `123abc`, so the string occupies `0x1020`-`0x1025` and its NUL sits at `0x1026`.
+- **Addresses count bytes, not bits.** Every offset in this lab, such as `0x10` = 16, is a byte count.
+
+#### Why the first `attack` misses and the second finds the secret
+
+**In run 1 the secret's frame sits 17 pages deep in the free list, and `sbrk(DATASIZE)` pops only 8.** A scratch copy of `attack` that grew the heap by 64 pages measured the depth; everything before the `sbrk` is identical, so the depth also applies to the 8-page version.
+
+| Run | `sbrk` size           | Page where the landmark matched | Outcome            |
+| --- | --------------------- | ------------------------------- | ------------------ |
+| 1   | 8 pages (`DATASIZE`)  | none of pages 0-7               | Miss               |
+| 1   | 64 pages (experiment) | page 17                         | Found              |
+| 2   | 8 pages (`DATASIZE`)  | page 0, va `0x4000`             | Prints the secret  |
+
+Hop 4 in [the hop table](#trace-secrets-data-page-through-uvmalloc-kfree-and-kalloc-in-gdb) explains the burial, in this order:
+
+1. **`kexec("attack")` frees the old image last.** It loads `attack`'s new image first, then calls `proc_freepagetable(oldpagetable, oldsz)` in `kernel/exec.c` on the shell child's old one.
+2. **`uvmfree` frees from va `0` upward.** Every higher-va page of the child's 64 KiB `malloc` heap is pushed after the secret's frame, so it lands above it.
+3. **`freewalk` frees the page-table pages after that,** stacking them on top too.
+
+A depth of 17 fits 15 higher heap pages plus 2 page-table pages, but that split is inferred, not traced.
+
+**Run 2 starts from a reordered list.** `attack`'s first exit and the second fork, `malloc`, and exec leave the frame on top; that path was not traced in GDB.
+
+> [!IMPORTANT]
+> The depth depends on the shell's heap, not on any contract, so the 8-page solution relies on the second attempt the grader allows. In this tree a heap of 18 or more pages would also succeed in run 1.
+
+#### Why `attack` reads the secret at `0x4020` instead of `0x1020`
+
+**Both are virtual addresses, in two different page tables, that map the same physical frame.** Only the page offset carries over, as [the paging figure](#the-concept-underneath-allocation-does-not-imply-initialization) shows.
+
+| Address        | Seen by                           | Kind     | Page number          | Page offset |
+| -------------- | --------------------------------- | -------- | -------------------- | ----------- |
+| `0x1020`       | `secret`'s `printf`               | Virtual  | VPN `0x1`            | `0x020`     |
+| `0x4020`       | `attack`'s `pg + 0x20`, run 2     | Virtual  | VPN `0x4`            | `0x020`     |
+| `$datapa+0x20` | the kernel, via GDB               | Physical | PFN, varies per boot | `0x020`     |
+
+- **User space never sees a physical address.** `printf("%p")` prints a pointer, and every user pointer is a VA translated through that process's page table. The PA appears only in the kernel, as `$datapa` in [the GDB trace](#trace-secrets-data-page-through-uvmalloc-kfree-and-kalloc-in-gdb); the VS Code screenshot shows `mem=0x87f21000`.
+- **`attack`'s heap begins at `0x4000`.** `kexec` lays out text at `0x0000` and data/bss at `0x1000` (`readelf -l user/_attack`), then a guard page and a stack page, so `p->sz` is `0x4000` and `sbrk` returns it. The printed `pg` is a page base; the secret is read 0x20 bytes past it.
+
+#### Why `attack` grows the heap by `DATASIZE` instead of the bytes `secret` wrote
+
+**The request size controls how far down the free list you reach, not which frame you get.** For the grader's 8-character secret, `secret` writes only 25 bytes: 15 for `"This may help."` and its NUL, a 1-byte gap, then 9 for the secret and its NUL.
+
+- **`sbrk` rounds up to whole frames.** `uvmalloc` maps `PGSIZE` units, so even `sbrk(25)` maps one full frame: whichever is on top of `kmem.freelist`.
+- **Each extra page is one more pop.** Reaching a frame `n` pages deep needs `n + 1` pages, and the depth varies by run.
+- **`DATASIZE` is a budget in bytes.** `8*4096` is 8 pages, the same as `secret`'s buffer. Run 1 needs 18 pages, so 8 works only on run 2.
+- **`sizeof(data + secret)` does not mean the buffer size.** `data` does not exist in `attack.c`. Even in `secret.c`, `data + 16` is a `char *`, so `sizeof` gives 8.

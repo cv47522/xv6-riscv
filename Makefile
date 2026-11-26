@@ -359,6 +359,7 @@ LAB_PRACTICE_PROGS = \
 	forkfill\
 	hwdesign\
 	sandbox\
+	attack\
 
 UPROGS=\
 	$U/_cat\
