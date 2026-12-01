@@ -70,7 +70,7 @@ Main texts are below. FAQs, examples, and the UART manual follow in the extras t
 - [x] **Lecture 01 · 2026-09-09** — [Introduction](https://pdos.csail.mit.edu/6.1810/2026/lec/l-overview.txt) / [local](lectures/l-overview.txt) · [notes](docs/12-os-overview-in-xv6.md) · [practice](#lecture-1-example-practice)
 - [x] **Lecture 02 · 2026-09-14** — [C in xv6](https://pdos.csail.mit.edu/6.1810/2026/lec/l-c.txt) / [local](lectures/l-c.txt) · studied 2026-10-27 · [notes](docs/10-c-in-xv6.md) · [practice](#lecture-2-example-practice)
 - [ ] **Lecture 03 · 2026-09-16** — [OS design](https://pdos.csail.mit.edu/6.1810/2026/lec/l-os.txt) / [local](lectures/l-os.txt) · draft [notes](docs/11-os-design-in-xv6.md) and [practice](#lecture-3-example-practice); not yet studied
-- [ ] **Lecture 04 · 2026-09-21** — [Page tables](https://pdos.csail.mit.edu/6.1810/2026/lec/l-vm.txt) / [local](lectures/l-vm.txt)
+- [ ] **Lecture 04 · 2026-09-21** — [Page tables](https://pdos.csail.mit.edu/6.1810/2026/lec/l-vm.txt) / [local](lectures/l-vm.txt) · draft [notes](docs/13-page-tables-in-xv6.md) and [ch03 note](docs/book/ch03-page-tables.md); not yet studied
 - [ ] **Lecture 05 · 2026-09-23** — [Locking](https://pdos.csail.mit.edu/6.1810/2026/lec/l-lockv2.txt) / [local](lectures/l-lockv2.txt)
 - [ ] **Lecture 06 · 2026-09-28** — [System call entry/exit](https://pdos.csail.mit.edu/6.1810/2026/lec/l-internal.txt) / [local](lectures/l-internal.txt)
 - [ ] **Lecture 07 · 2026-10-05** — [System call interposition](https://pdos.csail.mit.edu/6.1810/2026/lec/l-janus.txt) / [local](lectures/l-janus.txt)

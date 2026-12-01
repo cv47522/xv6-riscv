@@ -155,7 +155,7 @@ Links into the OSTEP notes are **relative and editor-only**: `../../../operating
 > [!IMPORTANT]
 > These links 404 on GitHub, by design. The two repositories live on different hosts, so no relative path can render on both. Do not "fix" them into absolute URLs. They assume both repositories sit side by side under `~/personal/`.
 
-Every OSTEP note that has an xv6 counterpart carries a backlink to it, so the pairing is navigable from either side. One is still missing: `../../../operating-system/Paging.md` has no backlink to [ch03](ch03-page-tables.md), because it was left alone while it held uncommitted in-progress edits. Add the single backlink line once those edits are committed; that is the only outstanding gap in the reverse direction, and `check_backlinks` in [check-notes.sh](check-notes.sh) guards the ones that do exist.
+Every OSTEP note that has an xv6 counterpart carries a backlink to it, so the pairing is navigable from either side; `../../../operating-system/Paging.md` links [ch03](ch03-page-tables.md) from its figure captions and its multi-level section. `check_backlinks` in [check-notes.sh](check-notes.sh) guards that every backlink resolves.
 
 Run [check-notes.sh](check-notes.sh) after editing to confirm every link still resolves.
 

@@ -34,6 +34,7 @@ Use the [self-study progress tracker](../STUDY-PROGRESS.md) for the full course 
 | [10-c-in-xv6.md](10-c-in-xv6.md)                     | Lecture 2 and Homework 2: user memory, binary tools, arguments, kernel lists, flags, and struct-address calculations.                         |
 | [11-os-design-in-xv6.md](11-os-design-in-xv6.md)     | Lecture 3 draft, not yet studied: isolation, syscall dispatch, boot, process exhaustion, and hostile ELF validation. Homework 3 now answered. |
 | [12-os-overview-in-xv6.md](12-os-overview-in-xv6.md) | Lecture 1 topic map, four OS goals, syscall steps, alternative designs, and lecture differences. Homework 1 has no recorded answer.           |
+| [13-page-tables-in-xv6.md](13-page-tables-in-xv6.md) | Lecture 4 draft, not yet studied: the UART0 GDB arithmetic, `info mem` read row by row, TLB questions, and lecture differences. Sv39 mechanics live in ch03.|
 
 For a specific mechanism, use these guide details:
 
@@ -42,6 +43,7 @@ For a specific mechanism, use these guide details:
 - **C in xv6 (10):** real user-space addresses, `objdump` and `nm` output, `argv` on the stack, two kernel linked lists, `fcntl.h` bit flags, and the worked struct-address answer. Generic C stays in `../c-programming/`.
 - **OS design (11):** user/kernel enforcement, a syscall as a number, argument extraction and safe user-memory copies, kernel traps and timer preemption, `_entry` through `/init` to the shell, `fork` with a full process table, `exec` checks on a hostile ELF, and the Homework 3 answer on `exec`, `fork`, and `kill` when the table is full.
 - **OS overview (12):** a map into ch01 and the exercises, each lecture goal's kernel location, syscall steps pinned to symbols, the cost of the lecture's "other designs", and qualifications where lecture text differs from this tree.
+- **Page tables (13):** the lecture's index shifts checked against measured PTEs, the kernel table as QEMU prints it, why xv6 flushes the whole TLB, and which page could be global. The bit layouts, `walk()`, `satp`, and a full VA-to-PA translation are in [ch03](book/ch03-page-tables.md).
 
 ### Find book notes, lab derivations, and reusable prompts
 
