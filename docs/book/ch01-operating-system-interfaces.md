@@ -20,7 +20,7 @@ The book chapter is a tour of the interface. This note is a tour of the code sit
 
 ### Creating a process: `kfork()`
 
-`kfork()` in `kernel/proc.c` is about forty-five lines, and every one of them is doing one of five jobs.
+`kfork()` in `kernel/proc.c` opens with a long question-and-answer comment block; the code beneath it is about fifty lines, and every one of them is doing one of five jobs.
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,7 @@ flowchart LR
     - **Return split:** `np->trapframe->a0 = 0` overwrites the child's return-value register. There is no second return anywhere, only two saved register sets: the child finds zero in `a0`, while the parent finds the new pid.
     - **Restore:** Neither process returns until the trap path restores its own trapframe.
 4. **Duplicate the descriptor table.** A loop over `NOFILE` entries calls `filedup()` on each non-null `p->ofile[i]`, and `idup()` on `p->cwd`. Both operations bump reference counts rather than copying the underlying objects.
-5. **Publish the child.** Set the parent link under the global `wait_lock`, not `np->lock`, and flip the state to `RUNNABLE` last, so the scheduler **cannot** select an incomplete child.
+5. **Publish the child.** Set the parent link under the global `wait_lock`, not `np->lock`, and flip the state to `RUNNABLE` last, so the scheduler **cannot** select an incomplete child. The syscall lab's `np->mask` and `np->allowed_path` are copied before that point, so a traced or sandboxed child never runs unrestricted.
 
 ### Replacing the image: `kexec()`
 
@@ -221,7 +221,7 @@ The parser (`parsecmd()` and its helpers) is the larger half of the file and is 
 
 - **Naming.** The kernel-side implementations here are `kfork()`, `kexec()`, `kwait()`, and `kexit()`; the names user programs call come from `user/user.h` and are unprefixed. See [the naming table](00-ostep-concordance.md#system-call-naming).
 - **Architecture and vintage.** OSTEP's Figure 4.5 `struct proc` and Figure 6.4 `swtch` come from the x86 `xv6-public` tree, which predates the 2019 RISC-V port; see [the register table](00-ostep-concordance.md#context-switch-registers).
-- **Signatures.** This revision's `copyout()` takes the process size as an extra second argument, so call sites read `copyout(p->pagetable, p->sz, ...)` where the published book shows four arguments. Expect the same offset when comparing any code fragment in the book against `kernel/vm.c`.
+- **Signatures.** This revision's `copyout()` takes the process size as an extra second argument, added by upstream xv6 commit `4f2fc8b` (2026-08-12), so call sites read `copyout(p->pagetable, p->sz, ...)`. Older xv6 releases take four arguments. The book prose names `copyout()` without quoting its parameters, so the difference surfaces only when comparing older code against `kernel/vm.c`.
 
 ## Code walked through
 
@@ -245,16 +245,16 @@ The parser (`parsecmd()` and its helpers) is the larger half of the file and is 
 
 ## Questions I had
 
-- **Why does `uvmcopy()` skip unmapped pages instead of panicking?** The upstream version panics on a missing PTE. Skipping is what lets a process with holes in its address space — which is what lazy allocation and demand paging produce — be forked at all, so the `continue` looks like preparation for [ch05](ch05-page-faults.md) rather than mere tolerance.
+- **Why does `uvmcopy()` skip unmapped pages instead of panicking?** Older xv6 panicked on a missing PTE. Upstream commit `9ef6407` added lazy allocation, so `sbrklazy()` (`user/user.h`, handled by `sys_sbrk()` in `kernel/sysproc.c`) can leave holes that `vmfault()` in `kernel/vm.c` fills only when touched. Skipping is what lets such a process be forked at all; the book's page-fault chapter (`pgfault.tex`) describes the same skip in `uvmunmap()`, which [ch05](ch05-page-faults.md) will cover.
 - **Why is the parent pointer protected by a global `wait_lock` rather than by `np->lock`?** `kexit()` has to wake a parent it can only reach through that pointer, and `kwait()` has to scan for children, so the link is read by processes that hold neither end's lock. A single global lock sidesteps the ordering problem; [ch07](ch07-locking.md) is where that reasoning belongs.
 - **What happens if `fdalloc()` succeeds for the read end of a pipe and fails for the write end?** `sys_pipe()` nulls `p->ofile[fd0]` by hand before closing both files, rather than calling the ordinary close path — worth remembering as the shape of xv6's unwind code generally.
 - **Is `NOFILE` = 16 ever actually limiting?** A deep pipeline forks per stage rather than accumulating descriptors in one process, so the shell **never** approaches it. It would bite a program that opened many files itself.
 
 ## Lab connection
 
-`conf/lab.mk` currently reads `LAB=util`, so this chapter is the one directly under the fingertips — see [../03-lab-workflow.md](../03-lab-workflow.md) for the merge and grading mechanics.
+The util lab exercised this chapter directly. `conf/lab.mk` now reads `LAB=syscall`, so the util-specific build settings below are inactive until that lab is selected again — see [../03-lab-workflow.md](../03-lab-workflow.md) for the merge and grading mechanics.
 
-- `USERSTACK` becomes 2 pages under `-DLAB_UTIL`, so `kexec()`'s stack arithmetic is already running in its lab configuration.
+- `USERSTACK` becomes 2 pages only under `-DLAB_UTIL`; with `LAB=syscall` it is 1, so `kexec()`'s stack is one page shorter than it was during the util lab.
 - `grade-lab-util`'s `sleep` tests break on the `sys_pause` breakpoint, not `sys_sleep`: the clock-tick call is named `pause` in this tree, and `sleep` is the user program you write on top of it.
 - The two `find ... -exec` tests are a `fork`/`exec`/`wait` exercise in user space — `find` has to do per-match what `runcmd()`'s `EXEC` arm does per command.
 - `sh < findtest.sh` is the descriptor argument above, graded: the shell reads its commands from fd 0 without a single line of code that knows it is not the console.

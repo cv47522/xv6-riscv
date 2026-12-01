@@ -8,7 +8,7 @@
 
 Chapter notes from [xv6: a simple, Unix-like teaching operating system](https://mit-pdos.github.io/xv6-riscv-book/), added as each chapter is read.
 
-Synced against upstream book commit `fa3b46b` on 2026-10-28, for Chapter 2 only. The other chapters have not been checked against any recorded commit, so treat every one of them as changed when it is next synced.
+Synced against upstream book commit `fa3b46b` on 2026-12-01.
 
 ## Chapters
 
@@ -138,7 +138,7 @@ Only chapters that actually diverge carry the section, and it links the concorda
 
 ## Figures
 
-`## Figures` comes first in a note because it is useful before the note is written: a chapter stub that shows the book's diagram is already worth opening. Ten of the book's figures are copied into [fig/](fig/README.md); seven more are TikZ or PDF-only and are redrawn in the notes as Mermaid, tables, or annotated code. [fig/README.md](fig/README.md) is the inventory, the licence notice, and the reproduction command.
+`## Figures` comes first in a note because it is useful before the note is written: a chapter stub that shows the book's diagram is already worth opening. Ten of the book's figures are copied into [fig/](fig/README.md); six more are TikZ or PDF-only and are redrawn in the notes as Mermaid, tables, or annotated code. [fig/README.md](fig/README.md) is the inventory, the licence notice, and the reproduction command.
 
 Two conventions keep them honest:
 
@@ -146,7 +146,7 @@ Two conventions keep them honest:
 - **Nothing load-bearing lives in alt text.** Alt text is invisible to everyone reading the page normally, so a field name, a bit width, or an address that appears only there is hidden from almost every reader. Alt text gets one short line describing the shape of the image, for a reader who **cannot** see it at all; everything worth knowing goes in the caption below, where both audiences get it.
 - **Caption every figure in three moves:** the book's own caption in quotes, then what is actually drawn — the labels, the bit widths, the addresses — then why a reader of _this_ note is looking at it: which symbol to open, which lab touches it, or which detail this tree does differently.
 
-That second half is where a figure earns its place. [ch09](ch09-sleep-and-wakeup.md#figures) is the model: the book's figure is shown, then immediately contradicted, because this tree closes the lost-wakeup race by a different mechanism than the published book does.
+That second half is where a figure earns its place. [ch03](ch03-page-tables.md#figures) is the model: its `processlayout.svg` caption ends by noting that `USERSTACK` is 2 under `LAB_UTIL`, so this tree's stack can be a page taller than the one drawn.
 
 ## Cross-repo links
 

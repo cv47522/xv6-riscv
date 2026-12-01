@@ -369,7 +369,7 @@ sys_pause(void)
 
 **Killed path:** `kkill()` in [`kernel/proc.c`](../../kernel/proc.c) makes a sleeping victim runnable. The handler may return `-1`, but `usertrap()` in [`kernel/trap.c`](../../kernel/trap.c) sees the kill flag and calls `kexit(-1)` before user-mode return. User code **cannot** observe or recover from that `-1`.
 
-The [chapter 9 figure and divergence](../book/ch09-sleep-and-wakeup.md#figures) explain the general prepare/sleep mechanism. The chapter body is still a placeholder; this note keeps the `sys_pause`-specific invariants here.
+The [chapter 9 `piperead()` walkthrough](../book/ch09-sleep-and-wakeup.md#what-xv6-actually-does) explains the general prepare/sleep mechanism. The chapter body is still a placeholder; this note keeps the `sys_pause`-specific invariants here.
 
 ## What a tick means
 

@@ -30,13 +30,13 @@ The book sources are Copyright (c) 2006-2024 Russ Cox, Frans Kaashoek, and Rober
 | [race.svg](race.svg)                               | [ch07](../ch07-locking.md)                         | Example race                                                | `lock.tex`, `fig:race`     |
 | [inode.svg](inode.svg)                             | [ch10](../ch10-file-system.md)                     | The representation of a file on disk.                       | `fs.tex`, `fig:inode`      |
 
-Chapters 5, 6, 11, 12, and 13 carry no figure because the book gives them none.
+Chapters 5, 6, 9, 11, 12, and 13 carry no figure because the book gives them none.
 
-Two upstream figures are deliberately absent: `bufrace.svg` and `deadlock.svg`. Neither is `\includegraphics`'d by any `.tex` file, so they are leftovers rather than figures of the current edition, and copying them here would imply a place in the book they **do not** have.
+Three upstream figures are deliberately absent: `bufrace.svg`, `deadlock.svg`, and `fig/sleep.tex`. No `.tex` chapter includes any of them, so they are leftovers rather than figures of the current edition, and copying them here would imply a place in the book they **do not** have. `fig/sleep.tex` was the lost-wakeup figure until upstream commit `7270b9a` moved Chapter 9 to `sleep_prepare()`; [ch09](../ch09-sleep-and-wakeup.md#what-xv6-actually-does) records what that edition taught.
 
 ## The figures that are redrawn instead
 
-Six of the book's figures are TikZ (`\input{fig/*.tex}`) rather than images, and one — `fig/switch.pdf` — ships only as a PDF with no SVG beside it. Rendering any of them needs a LaTeX toolchain (`pdflatex` plus `pdf2svg`, driven by upstream's `fig/tikz-to-svg.sh`), which this environment does not have.
+Five of the book's figures are TikZ (`\input{fig/*.tex}`) rather than images, and one — `fig/switch.pdf` — ships only as a PDF with no SVG beside it. Rendering any of them needs a LaTeX toolchain (`pdflatex` plus `pdf2svg`, driven by upstream's `fig/tikz-to-svg.sh`), which this environment does not have.
 
 Rather than commit a figure nobody can regenerate, the chapter notes redraw these as Mermaid diagrams, tables, or annotated code blocks — native markdown that renders on GitHub, reads in both themes, and is editable in place:
 
@@ -46,7 +46,6 @@ Rather than commit a figure nobody can regenerate, the chapter notes redraw thes
 | `fig/order.tex`     | (**deadlock** from inverted lock order)                           | [ch07](../ch07-locking.md)                       | Side-by-side code        |
 | `fig/switch.pdf`    | Switching from one user process to another.                       | [ch08](../ch08-scheduling.md)                    | Mermaid sequence diagram |
 | `fig/switch.tex`    | `swtch()` always has the scheduler thread as source or destination. | [ch08](../ch08-scheduling.md)                    | Mermaid sequence diagram |
-| `fig/sleep.tex`     | Overlapping locks to avoid lost wake-up                           | [ch09](../ch09-sleep-and-wakeup.md)              | Annotated code block     |
 | `fig/fslayer.tex`   | Layers of the xv6 file system.                                    | [ch10](../ch10-file-system.md)                   | Mermaid flowchart        |
 | `fig/fslayout.tex`  | Structure of the xv6 file system.                                 | [ch10](../ch10-file-system.md)                   | Block table              |
 

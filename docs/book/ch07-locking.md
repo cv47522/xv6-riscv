@@ -31,7 +31,7 @@ release(&B);           release(&A);
 release(&A);           release(&B);
 ```
 
-_Redrawn from `order.tex`. Each column is correct when read alone; the deadlock lives only in the pair, which is why the rule xv6 follows has to be global — every path that takes both locks takes them in one agreed order. Nothing in the tree enforces that mechanically. `kernel/fs.c` `iput()` notes only that a reference count of 1 is what makes its `acquiresleep()` safe from deadlock, and `kernel/spinlock.c` `acquire()` disables interrupts for the same reason; the ordering itself lives in the reader's head._
+_Redrawn from `order.tex`. Each column is correct when read alone; the deadlock lives only in the pair, which is why the rule xv6 follows has to be global — every path that takes both locks takes them in one agreed order. Nothing in the tree enforces that mechanically. `kernel/fs.c` `iput()` notes only that a reference count of 1 means no other process can hold the inode lock its `acquiresleep()` is about to take, and `kernel/spinlock.c` `acquire()` calls `push_off()` to disable interrupts so an interrupt handler cannot deadlock against it; the ordering itself lives in the reader's head._
 
 ## What xv6 actually does
 

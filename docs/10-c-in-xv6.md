@@ -54,7 +54,7 @@ _“A process's user address space, with its initial stack.” — [book figure]
 
 Read the drawing as the layout overview and the table as evidence from this build:
 
-- **Low to high:** text (R-XU), data, guard page, stack, heap (R-WU), unused space, then trapframe (R-W-) and trampoline (RX--) below `MAXVA`.
+- **Low to high:** text (R-XU), data, guard page, stack, heap (RW-U), unused space, then trapframe (RW--) and trampoline (R-X-) below `MAXVA`.
 - **Stack detail:** the exploded panel places argument strings at the top, a zero ending `argv`, and `argv[]` pointers below. [`argv` and the calling convention](#argv-and-the-calling-convention) builds that panel step by step.
 - **Build difference:** the drawing has one stack page; `LAB_UTIL` gives two.
 - **Table boundary:** the real-address table stops at the heap. The top two pages lack `U`, so a user program cannot print from them; [Lecture 3](11-os-design-in-xv6.md#program-isolation-hardware-faults-and-kernel-checks) attacks those pages.

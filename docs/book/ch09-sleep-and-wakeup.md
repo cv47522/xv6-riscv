@@ -10,32 +10,15 @@
 
 > **Placeholder — not yet written.** Chapter source: `../../../xv6-riscv-book/sleep.tex`. Write it with the shape in [README.md](README.md#how-a-chapter-note-is-written), after checking [00-ostep-concordance.md](00-ostep-concordance.md) for what is already covered.
 
-## Figures
+## What xv6 actually does
 
-The book's figure is TikZ, so it is redrawn here ([fig/README.md](fig/README.md#the-figures-that-are-redrawn-instead)). The gutter marks which lock is held on which lines:
-
-```c
-piperead() {
-  acquire(&pipe->lock);            // ┐ holding pipe->lock
-  while(no data in pipe->buffer) { // │
-    sleep(&pipe, &pipe->lock) {    // │ in sleep()
-      acquire(&p->lock)            // │ ┐ holding p->lock
-      release(&pipe->lock)         // ┘ │
-      p->state = SLEEPING          //   │
-      ...                          //   │
-      swtch() {                    //   │ in scheduler()
-        release(&p->lock)          //   ┘
-```
-
-_“Overlapping locks to avoid lost wake-up” — redrawn from `sleep.tex` `fig:overlap`. The two spans overlap by exactly two lines, and that overlap is the whole trick: no instant exists in which the sleeper holds neither lock, so no `wakeup()` can slip between deciding to sleep and being marked `SLEEPING`._
-
-> [!IMPORTANT]
-> **This tree does not do that.** `sleep()` here takes no arguments and there is no overlap; the divergence is large enough to belong in `## Divergences` when this note is written.
+The current edition of this chapter has no figure. It teaches the same two-call protocol this tree uses, and the pipe reader is its running example. The gutter marks how long `pi->lock` is held:
 
 ```c
 piperead(struct pipe *pi, ...) {
   acquire(&pi->lock);              // ┐ holding pi->lock
-  while (pi->nread == pi->nwrite && pi->writeopen) {
+  while (n > 0 && pi->nread == pi->nwrite && pi->writeopen) {
+    ...                            // │ returns -1 if killed(pr)
     sleep_prepare(&pi->nread);     // │ takes p->lock, sets p->chan, drops p->lock
     release(&pi->lock);            // ┘
     sleep();                       //   retakes p->lock; sleeps only if p->chan != 0
@@ -43,9 +26,10 @@ piperead(struct pipe *pi, ...) {
   }
 ```
 
-_`kernel/pipe.c` `piperead()` and `kernel/proc.c` `sleep_prepare()`, `sleep()`, `wakeup()`. The lost wakeup is closed by a recorded flag rather than by overlapping spans: `sleep_prepare()` publishes `p->chan` before `pi->lock` is dropped, `wakeup()` clears `p->chan` under `p->lock`, and `sleep()` re-checks it — so a wakeup that arrives in the gap is not missed, it is **found**, and `sleep()` returns without ever sleeping._
+_`kernel/pipe.c` `piperead()` and `kernel/proc.c` `sleep_prepare()`, `sleep()`, `wakeup()`. The lost wakeup is closed by a recorded flag rather than by overlapping lock spans: `sleep_prepare()` publishes `p->chan` before `pi->lock` is dropped, `wakeup()` clears `p->chan` under `p->lock`, and `sleep()` re-checks it. A wakeup that arrives in the gap is therefore not missed but **found**, and `sleep()` returns without ever sleeping._
 
-## What xv6 actually does
+> [!NOTE]
+> **Older editions differ.** Before upstream book commit `7270b9a` (2026-08-23), this chapter used `sleep(chan, lk)` and showed a TikZ figure, `fig:overlap`, where `p->lock` is taken before the condition lock is released. A copy of the book built before that date still teaches the overlap; this tree and the current edition both use `sleep_prepare()`.
 
 ## Divergences
 
