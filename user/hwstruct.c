@@ -18,7 +18,7 @@
  *   code  user/ptr.c (where 0x1000 is in this address space)
  *
  * ---------------------------------------------------------------------------
- *  RUNNING IT  (inside xv6)
+ *  RUNNING IT  (inside xv6, LAB=util)
  * ---------------------------------------------------------------------------
  *
  *    % make qemu
@@ -60,6 +60,8 @@
  *  page, mapped with PTE_U by kexec(). Here it holds `freep` from
  *  user/umalloc.c (`nm -n user/_hwstruct`: `0000000000001000 b freep`), a
  *  zeroed .bss pointer that malloc() has never set, so both loads read 0.
+ *  With LAB=syscall, uvmalloc() in kernel/vm.c skips that zeroing on
+ *  purpose, so the two loads read whatever the page last held instead.
  *  A program whose page at 0x1000 were unmapped would instead take a page
  *  fault and usertrap() in kernel/trap.c would kill it.
  *

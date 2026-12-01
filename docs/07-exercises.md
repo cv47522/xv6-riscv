@@ -613,6 +613,9 @@ For a small assembly experiment behind these C observations, see [load widths, s
 
 Lecture 2 ([`l-c.txt`](../lectures/l-c.txt)) hands out three xv6 demos that already have descriptive names, so the practice versions keep them instead of taking an `ex<N>` prefix; `hwstruct` adds the homework demo the lecture runs but MIT did not publish. The lecture's own concepts, the user address space, and the Homework 2 answer live in [10-c-in-xv6.md](10-c-in-xv6.md); these sections cover only the programs.
 
+> [!NOTE]
+> **The transcripts below were recorded with `LAB=util`.** Under `LAB=syscall`, [`kernel/param.h`](../kernel/param.h) sets `USERSTACK` to 1, so every stack address in `ptr` and `str` sits one page lower (`0x4F..` becomes `0x3F..`), and `uvmalloc()` in [`kernel/vm.c`](../kernel/vm.c) deliberately skips zeroing, so the two loaded values in `hwstruct` become leftover memory. Global and `.rodata` addresses do not depend on the lab.
+
 | Program                                                    | Source            | Lecture                                                             | What it introduces                                                   |
 | ---------------------------------------------------------- | ----------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | **[`ptr`](#ptr--global-stack-and-function-addresses)**     | `user/ptr.c`      | [`ptr.c`](https://pdos.csail.mit.edu/6.1810/2026/lec/l-c/ptr.c)     | `&`, `*`, `->`, `int **`, function pointers, and `argv` on the stack |
@@ -678,7 +681,7 @@ s=123
 ...
 s1[4] write: no fault
 usertrap(): unexpected scause 0xf pid=3
-            sepc=0x86 stval=0x914
+            sepc=0x86 stval=0x924
 ```
 
 Both writes are one byte past a 4-byte string, but only one is caught:
@@ -690,7 +693,7 @@ Both writes are one byte past a 4-byte string, but only one is caught:
 
 The fault report identifies both the destination and the store:
 
-- **`stval = 0x914`:** the faulting address is `s + 4`; `objdump -s -j .rodata user/_str` places the literal `"123"` at `0x910`.
+- **`stval = 0x924`:** the faulting address is `s + 4`; `objdump -s -j .rodata user/_str` places the literal `"123"` at `0x920`. The literal moves whenever the user library before it grows, so the grader reads its address from the binary instead of hard-coding it.
 - **`sepc = 0x86`:** the faulting instruction is the `sb` in `user/str.asm`.
 
 **Page permissions cause the fault**, not the array boundary: `s[0] = 'D'` would fault too. The lecture keeps `s` global and performs only the silent `s1[4]` write; this practice version adds the literal write to expose the permission difference.

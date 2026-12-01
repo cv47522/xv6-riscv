@@ -403,11 +403,9 @@ def test_str():
             "^usertrap\\(\\): unexpected scause 0xf pid=\\d+$",
             "^DONE$",
             no=["not reached"])
-    # stval is the literal's address + 4, wherever the linker put it.
-    lit = int(re.search(r"^ 0*([0-9a-f]+) 31323300",
-                        subprocess_out(["riscv64-linux-gnu-objdump", "-s",
-                                        "-j", ".rodata", "user/_str"]),
-                        re.M).group(1), 16)
+    # stval is the literal's address + 4, wherever the linker put it. The
+    # literal can start mid-row in the dump, so rebuild the section bytes.
+    lit = rodata_offset("user/_str", b"123\0")
     m = re.search(r"stval=0x([0-9a-f]+)", r.qemu.output)
     assert m, "no stval in the fault message"
     assert_equal(int(m.group(1), 16), lit + 4, "fault address is s + 4")
@@ -416,6 +414,21 @@ def test_str():
 def subprocess_out(argv):
     import subprocess
     return subprocess.check_output(argv, text=True)
+
+
+def rodata_offset(binary, needle):
+    """Return the virtual address of needle in binary's .rodata."""
+    dump = subprocess_out(["riscv64-linux-gnu-objdump", "-s", "-j",
+                           ".rodata", binary])
+    rows = re.findall(r"^ ([0-9a-f]+) ((?:[0-9a-f]{2,8} ?){1,4})", dump,
+                      re.M)
+    assert rows, "no .rodata dump for %s" % binary
+    base = int(rows[0][0], 16)
+    data = b"".join(bytes.fromhex(hexes.replace(" ", ""))
+                    for _, hexes in rows)
+    at = data.find(needle)
+    assert at >= 0, "%r not in %s .rodata" % (needle, binary)
+    return base + at
 
 
 ##############################################################################

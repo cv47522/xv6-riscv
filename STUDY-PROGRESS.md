@@ -285,7 +285,7 @@ Additional code includes links found inside the lecture texts. The [archive inve
 
 - **Originals:** [ptr.c](lectures/l-c/ptr.c), [array.c](lectures/l-c/array.c), and [str.c](lectures/l-c/str.c), kept byte-identical to the [manifest](lectures/manifest.json) hashes.
 - **Practice versions:** Kept the upstream names, since they are already descriptive; see the [exercise guide](docs/07-exercises.md#lecture-2--c-and-memory).
-- **Completion basis:** Four passing tests in the [16/16 exercise suite](#verification-evidence), each confirmed to fail against a deliberately broken program.
+- **Completion basis:** Four passing tests, each confirmed to fail against a deliberately broken program when the suite had 16 tests; all four pass in the current [19/19 exercise suite](#verification-evidence), re-run on 2026-12-01.
 
 - [x] **ptr** — [MIT](https://pdos.csail.mit.edu/6.1810/2026/lec/l-c/ptr.c), [saved original](lectures/l-c/ptr.c), [practice implementation](user/ptr.c)
 - [x] **array** — [MIT](https://pdos.csail.mit.edu/6.1810/2026/lec/l-c/array.c), [saved original](lectures/l-c/array.c), [practice implementation](user/array.c)
@@ -344,6 +344,7 @@ Additional code includes links found inside the lecture texts. The [archive inve
 | **Code assessed** | That commit, plus `isolate`, `forkfill`, and their tests                                                                      |
 | **Where it ran**  | The repository itself; no other QEMU held `fs.img`                                                                            |
 | **Re-run**        | 2026-11-03: `./grade-exercises` only, at `f5d6dd5` plus `hwdesign`, in a scratch worktree because the main tree was mid-merge |
+| **Re-run**        | 2026-12-01: `./grade-exercises` only, at `9e80a74` plus the `str` test fix; 19/19 under `LAB=syscall` and `LAB=util`          |
 
 | Command             | Result           | What the run covers                                                                                                                                               |
 | ------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -351,6 +352,8 @@ Additional code includes links found inside the lecture texts. The [archive inve
 | `./grade-exercises` | Exit 0 · 19/19   | All nine Lecture 1 exercises, `array`, `ptr`, `str`, and `hwstruct` from Lecture 2, plus `isolate`, `forkfill`, and `hwdesign` from Lecture 3; 2026-11-03 re-run. |
 
 The `ex3fork` check had expected `parent, x is 11` and `child, x is 22`, but [`user/ex3fork.c`](user/ex3fork.c) prints colons. The assertion in [`grade-exercises`](grade-exercises) now matches the program's actual output, so the suite passes without changing the exercise.
+
+The `str` check crashed on 2026-12-01 because it found the literal `"123"` only when the literal started a row of the `objdump -s` dump. Syscall-lab additions to the user library moved the literal from `0x910` to `0x920`, mid-row. The test now rebuilds the `.rodata` bytes and searches them, and the `str` transcripts in [`user/str.c`](user/str.c) and [`docs/07-exercises.md`](docs/07-exercises.md#str--writable-stack-versus-read-only-literal) record the new address.
 
 ### Check again after a code change
 

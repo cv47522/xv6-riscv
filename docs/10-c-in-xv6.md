@@ -80,7 +80,7 @@ Read the drawing as the layout overview and the table as evidence from this buil
 | ELF section | Start address | Load segment / user-page permissions                                   |
 | ----------- | ------------- | ---------------------------------------------------------------------- |
 | `.text`     | `0x0`         | First `LOAD`: R-X.                                                     |
-| `.rodata`   | `0x968`       | Same first `LOAD`: R-X.                                                |
+| `.rodata`   | `0x970`       | Same first `LOAD`: R-X.                                                |
 | `.eh_frame` | `0xa30`       | Same first `LOAD`: R-X; unwind metadata.                               |
 | `.data`     | `0x1000`      | Second `LOAD`: RW-.                                                    |
 | `.bss`      | `0x1010`      | Same second `LOAD`: RW-; zero-filled rather than stored as file bytes. |

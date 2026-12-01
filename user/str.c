@@ -16,7 +16,7 @@
  *   note  docs/10-c-in-xv6.md (text is mapped without PTE_W)
  *
  * ---------------------------------------------------------------------------
- *  RUNNING IT  (inside xv6; addresses are from this tree)
+ *  RUNNING IT  (inside xv6; addresses are from this tree, LAB=util)
  * ---------------------------------------------------------------------------
  *
  *    % make qemu
@@ -32,13 +32,13 @@
  *    &s1[4]=0x0000000000004FAC
  *    s1[4] write: no fault           the overflow went unnoticed
  *    usertrap(): unexpected scause 0xf pid=3
- *                sepc=0x86 stval=0x914
+ *                sepc=0x86 stval=0x924
  *    $                               "not reached" never printed
  *
  *  The two usertrap() lines come from the kernel, not from this program.
  *  scause 0xf is a store page fault; sepc 0x86 is the `sb` that does
- *  s[4] = 'D' (see user/str.asm); stval 0x914 is the address it tried to
- *  write: the literal "123" is at 0x910 in .rodata, so s + 4 is 0x914.
+ *  s[4] = 'D' (see user/str.asm); stval 0x924 is the address it tried to
+ *  write: the literal "123" is at 0x920 in .rodata, so s + 4 is 0x924.
  *
  * ---------------------------------------------------------------------------
  *  TWO STRINGS, TWO PLACES
@@ -49,8 +49,8 @@
  *      |
  *      |     ... guard page, .data page ...
  *      |
- *    0x0914  s + 4     past the end      .rodata: R-X, no PTE_W
- *    0x0910  "123\0"   the literal       s points here
+ *    0x0924  s + 4     past the end      .rodata: R-X, no PTE_W
+ *    0x0920  "123\0"   the literal       s points here
  *    0x0000  main      .text             same read-only segment
  *
  *   Write        Target page          Permission  Result
